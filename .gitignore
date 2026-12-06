@@ -1,18 +1,30 @@
-# Go
+# Go and build binaries
 /bin/
 /dist/
+/meshcore-agent
+*.exe
 *.test
 *.out
 coverage.out
 
-# Local configuration and secrets
+# Local configuration, keys, WireGuard configs, and credentials
 .env
 .env.*
 !.env.example
+keys/
+private.key
 *.key
 *.pem
 *.p12
 *.pfx
+wg*.conf
+*.wg.conf
+credentials*
+*.credentials
+secrets/
+*.secret
+*.token
+*.auth
 
 # Editors and OS
 .vscode/

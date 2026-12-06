@@ -7,14 +7,19 @@ Roadmap items are goals, not delivery guarantees. Security and correctness take 
 - [x] Define project principles and Linux-first scope
 - [x] Document initial architecture and threat-model assumptions
 - [x] Add contribution, conduct, and security policies
-- [ ] Publish repository and configure labels/issues/branch protections
+- [x] Add complete AGPL-3.0-only license text and secret-excluding `.gitignore`
+- [x] Publish repository to GitHub (`Tushar-CodeSpace/MeshCore`)
+- [ ] Configure GitHub labels, initial issues, and branch protections
 
-## M1 — WireGuard proof of concept
+## M1 — WireGuard foundation
 
-- [ ] Document reproducible two-node WireGuard lab
-- [ ] Establish interface and address management boundaries
-- [ ] Verify encrypted connectivity between two Linux hosts
-- [ ] Add automated integration test instructions
+- [x] Implement M1 `meshcore-agent` CLI (`keygen`, `config`, `version`)
+- [x] Implement WireGuard key generation and validated `0600` config rendering (`internal/wireguard`)
+- [x] Add Go unit tests for config rendering, validation, and overwrite protection
+- [x] Document reproducible two-node WireGuard lab (`docs/M1-WIREGUARD-FOUNDATION.md`) and second-machine setup (`docs/SECOND-MACHINE-SETUP.md`)
+- [ ] Establish interface and address management boundaries (privileged helper vs daemon ADR)
+- [ ] Verify encrypted connectivity between two live Linux hosts (manual integration test pending)
+- [ ] Add automated integration test instructions/harness
 
 ## M2 — Control plane
 
