@@ -1,0 +1,48 @@
+[Unit]
+Description=MeshCore Autonomous WireGuard Agent
+Documentation=https://github.com/Tushar-CodeSpace/MeshCore
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=notify
+User=meshcore
+Group=meshcore
+UMask=0027
+ExecStart=/usr/local/bin/meshcore-agent run --config /etc/meshcore/agent.json --socket /run/meshcore/agent.sock
+ExecReload=/bin/kill -HUP $MAINPID
+Restart=on-failure
+RestartSec=5s
+TimeoutStopSec=15s
+
+# Least-privilege capability model:
+# Note: CAP_NET_ADMIN remains a powerful network-administration capability even when running under an unprivileged UID.
+AmbientCapabilities=CAP_NET_ADMIN
+CapabilityBoundingSet=CAP_NET_ADMIN
+NoNewPrivileges=true
+
+# Managed writable directories (owned by meshcore:meshcore).
+# /etc/meshcore is intentionally NOT listed in ConfigurationDirectory= so it stays
+# root:meshcore (0750) with agent.json root:meshcore (0640), read-only to the daemon.
+StateDirectory=meshcore
+StateDirectoryMode=0700
+RuntimeDirectory=meshcore
+RuntimeDirectoryMode=0750
+
+# Filesystem & kernel hardening
+ProtectSystem=strict
+ProtectHome=true
+PrivateTmp=true
+ProtectKernelTunables=true
+ProtectKernelModules=true
+ProtectControlGroups=true
+RestrictSUIDSGID=true
+LockPersonality=true
+MemoryDenyWriteExecute=true
+RestrictNamespaces=true
+RestrictRealtime=true
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6 AF_NETLINK
+
+[Install]
+WantedBy=multi-user.target

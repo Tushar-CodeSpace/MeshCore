@@ -4,7 +4,7 @@
 
 MeshCore is a community-driven, self-hosted mesh networking project aiming to make secure private connectivity accessible without subscription fees or proprietary VPN infrastructure.
 
-> **Project status: early development (M1 — WireGuard Foundation).** MeshCore is not production-ready. M1 provides a local Linux CLI helper for WireGuard key generation and configuration rendering. Do not use it to protect production systems yet.
+> **Project status: M2 Autonomous Linux Agent release candidate.** MeshCore is early-stage open-source software and is not yet production-ready for critical workloads. Do not claim feature parity with commercial mesh VPN platforms.
 
 ## Principles
 
@@ -19,32 +19,27 @@ MeshCore is a community-driven, self-hosted mesh networking project aiming to ma
 
 MeshCore separates coordination from packet transport:
 
-- **Control plane (M2, planned):** coordinates device identity, authorization, address allocation, and peer configuration distribution without holding device private keys.
-- **Linux agent (`cmd/meshcore-agent`, M1 bootstrap / M3 daemon):** currently provides the M1 CLI bootstrap helper; in future milestones it will synchronize authorized peer state and manage the local WireGuard interface idempotently.
-- **Data plane (`internal/wireguard`, M1):** WireGuard encrypted tunnels between peers.
-- **Relay (M4, planned):** optional self-hosted encrypted packet relay when direct peer connectivity is unavailable.
+- **Control plane (M3, planned):** coordinates device identity, authorization, address allocation, and peer configuration distribution without holding device private keys.
+- **Linux agent (`cmd/meshcore-agent`, `internal/agent`, M2):** runs as a foreground systemd-managed daemon (`meshcore-agent run`), reads validated local JSON config (`/etc/meshcore/agent.json`), reconciles the dedicated `mc0` interface via Netlink/`wgctrl-go`, and exposes read-only local status over `/run/meshcore/agent.sock`.
+- **Data plane (`internal/wireguard`, M1/M2):** WireGuard encrypted tunnels between peers (`mc0` in M2, or manual `wg0` in M1).
+- **Relay (M5/later, planned):** optional self-hosted encrypted packet relay when direct peer connectivity is unavailable.
 
-See [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/architecture/THREAT_MODEL.md](docs/architecture/THREAT_MODEL.md) for details.
+See [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md), [docs/architecture/THREAT_MODEL.md](docs/architecture/THREAT_MODEL.md), [docs/architecture/M2-AGENT-ARCHITECTURE.md](docs/architecture/M2-AGENT-ARCHITECTURE.md), [docs/architecture/M2-RECONCILIATION-ENGINE.md](docs/architecture/M2-RECONCILIATION-ENGINE.md), and [docs/architecture/M2-AUTONOMOUS-AGENT.md](docs/architecture/M2-AUTONOMOUS-AGENT.md).
 
-## Current M1 capabilities (tested vs. planned)
+## Current capabilities (implemented vs. planned)
 
-### Implemented and tested (M1)
+### Implemented and tested (M1 + M2)
 
-The current `meshcore-agent` CLI (`cmd/meshcore-agent/main.go`) and `internal/wireguard` package implement:
-
-- `meshcore-agent keygen`: invokes `wg genkey` and `wg pubkey` (via `wireguard-tools`) to generate a local WireGuard keypair (`private.key` with `0600` permissions, `public.key` with `0644` permissions), refusing to overwrite existing private keys.
-- `meshcore-agent config`: validates interface parameters (`--private-key-file`, `--address`, `--listen-port`) and optional peer parameters (`--peer-public-key`, `--peer-endpoint`, `--allowed-ips`), then writes a WireGuard configuration file with `0600` permissions while refusing to overwrite existing files.
-- `meshcore-agent version`: prints the current build label (`meshcore-agent dev (M1)`).
-- **Verified two-node tunnel:** Bidirectional encrypted WireGuard connectivity (`wg0` over UDP `51820`, `10.90.0.0/24`) has been manually verified between two Ubuntu hosts (`Nido-pc` and `nido-NUC13ANHi5`) with active handshakes and 0% packet loss. See [docs/test-results/M1-INTEGRATION-TEST.md](docs/test-results/M1-INTEGRATION-TEST.md).
-
-M1 deliberately **does not** modify host network interfaces, routing tables, firewall rules, or systemd services automatically.
+- **M1 bootstrap CLI (`keygen`, `config`, `version`):** generates local WireGuard keypairs (`0600` private key) and renders static `wg0.conf` files without modifying interfaces. Verified in a live two-node Ubuntu LAN test ([M1 integration report](docs/test-results/M1-INTEGRATION-TEST.md)).
+- **M2.2 strict JSON configuration (`internal/config`, `validate`):** versioned `/etc/meshcore/agent.json` schema with duplicate-key rejection, unknown-field rejection, CIDR/overlap checks, default-route rejection, and `meshcore-agent validate`. See [docs/configuration/AGENT-CONFIGURATION.md](docs/configuration/AGENT-CONFIGURATION.md).
+- **M2.3 WireGuard Netlink backend (`internal/wireguard`):** Linux `wgctrl-go` + `vishvananda/netlink` backend managing dedicated `mc0` with `meshcore:` ownership checks, `0600` non-symlink private key loading, and isolated network-namespace tests.
+- **M2.4–M2.6 autonomous Linux agent (`internal/agent`, `cmd/meshcore-agent`, `deployments/systemd`, `scripts`):** desired-state reconciliation (`CreateInterface`, addresses, MTU, key/port, non-destructive peer upserts preserving unknown peers), bounded exponential backoff recovery, `SIGHUP` safe reload, read-only Unix status socket (`/run/meshcore/agent.sock`), operational CLI (`run`, `status`, `interface status`, `peers list`, `service status|install|uninstall`), hardened systemd service, and install/uninstall scripts. See [docs/operations/INSTALLATION.md](docs/operations/INSTALLATION.md) and [docs/test-results/M2-IMPLEMENTATION-REPORT.md](docs/test-results/M2-IMPLEMENTATION-REPORT.md).
 
 ### Planned (not yet implemented)
 
-- Control-plane coordination, device enrollment, authorization, and address allocation (M2).
-- Autonomous Linux agent daemon and configuration sync (M3).
+- Control-plane coordination, device enrollment, authorization, revocation, and dynamic IPAM (M3).
 - Automatic peer endpoint discovery, NAT traversal, and relay fallback (M4).
-- Web dashboard and access policy management (M5).
+- Web dashboard and centralized access policy management (M5).
 
 ## Development status
 
@@ -52,8 +47,8 @@ M1 deliberately **does not** modify host network interfaces, routing tables, fir
 |---|---|---|
 | M0 | Repository, architecture, contribution, and security baseline | Foundation complete (repo labels/branch protections pending) |
 | M1 | WireGuard Foundation (Linux CLI bootstrap & two-node lab) | CLI, unit tests, docs, and [live two-node integration test](docs/test-results/M1-INTEGRATION-TEST.md) passed |
-| M2 | Control plane and device enrollment | Planned |
-| M3 | Linux agent daemon and configuration sync | Planned |
+| M2 | Autonomous Linux agent (`mc0`, Netlink/wgctrl, systemd, IPC) | Release candidate implemented & tested ([M2 report](docs/test-results/M2-IMPLEMENTATION-REPORT.md)) |
+| M3 | Control plane, device enrollment, and sync | Planned |
 | M4 | Peer discovery, NAT traversal, and relay fallback | Planned |
 | M5 | Web dashboard and policy management | Planned |
 
@@ -172,13 +167,13 @@ Summary workflow (never copy private keys between machines):
 
 ## Current limitations
 
-- Experimental M1 bootstrap helper only; **not production-ready**.
-- Does not activate interfaces, configure routes, manage firewall rules, or run as a daemon.
-- No control plane, device enrollment, authentication, revocation, or automated key exchange (planned for M2/M3).
-- No NAT traversal, peer endpoint discovery, or relay fallback (planned for M4).
+- Early-stage M2 release candidate; **not production-ready** for critical workloads.
+- Local `/etc/meshcore/agent.json` configuration only — no control plane, remote device enrollment, revocation, or dynamic key/IP distribution (planned for M3).
+- No automatic peer endpoint discovery, NAT traversal, or relay fallback (planned for M4).
+- No automatic peer deletion (unknown peers on `mc0` are preserved), no exit-node (`0.0.0.0/0`, `::/0`) routing, no DNS management, and no firewall manipulation.
 - No web dashboard or access policy engine (planned for M5).
-- Linux-only (`wireguard-tools` required).
-- The M1 two-node integration test was verified manually over LAN (`192.168.5.0/24`); automated CI integration testing across live hosts is not yet implemented.
+- Linux-only (`CAP_NET_ADMIN` required for live Netlink management).
+- M2 Netlink/reconciliation integration tests were verified in isolated Linux user+network namespaces (`mc-test0`); live systemd daemon deployment on the two-node lab remains unexecuted by design.
 
 ## Security
 
