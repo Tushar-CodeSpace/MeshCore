@@ -26,22 +26,32 @@ MeshCore separates coordination from packet transport:
 
 See [docs/architecture/OVERVIEW.md](docs/architecture/OVERVIEW.md) and [docs/architecture/THREAT_MODEL.md](docs/architecture/THREAT_MODEL.md) for details.
 
-## Current M1 capabilities
+## Current M1 capabilities (tested vs. planned)
+
+### Implemented and tested (M1)
 
 The current `meshcore-agent` CLI (`cmd/meshcore-agent/main.go`) and `internal/wireguard` package implement:
 
 - `meshcore-agent keygen`: invokes `wg genkey` and `wg pubkey` (via `wireguard-tools`) to generate a local WireGuard keypair (`private.key` with `0600` permissions, `public.key` with `0644` permissions), refusing to overwrite existing private keys.
 - `meshcore-agent config`: validates interface parameters (`--private-key-file`, `--address`, `--listen-port`) and optional peer parameters (`--peer-public-key`, `--peer-endpoint`, `--allowed-ips`), then writes a WireGuard configuration file with `0600` permissions while refusing to overwrite existing files.
 - `meshcore-agent version`: prints the current build label (`meshcore-agent dev (M1)`).
+- **Verified two-node tunnel:** Bidirectional encrypted WireGuard connectivity (`wg0` over UDP `51820`, `10.90.0.0/24`) has been manually verified between two Ubuntu hosts (`Nido-pc` and `nido-NUC13ANHi5`) with active handshakes and 0% packet loss. See [docs/test-results/M1-INTEGRATION-TEST.md](docs/test-results/M1-INTEGRATION-TEST.md).
 
 M1 deliberately **does not** modify host network interfaces, routing tables, firewall rules, or systemd services automatically.
+
+### Planned (not yet implemented)
+
+- Control-plane coordination, device enrollment, authorization, and address allocation (M2).
+- Autonomous Linux agent daemon and configuration sync (M3).
+- Automatic peer endpoint discovery, NAT traversal, and relay fallback (M4).
+- Web dashboard and access policy management (M5).
 
 ## Development status
 
 | Milestone | Scope | Status |
 |---|---|---|
 | M0 | Repository, architecture, contribution, and security baseline | Foundation complete (repo labels/branch protections pending) |
-| M1 | WireGuard Foundation (Linux CLI bootstrap & two-node lab) | CLI, unit tests, and docs implemented; live two-node integration test pending |
+| M1 | WireGuard Foundation (Linux CLI bootstrap & two-node lab) | CLI, unit tests, docs, and [live two-node integration test](docs/test-results/M1-INTEGRATION-TEST.md) passed |
 | M2 | Control plane and device enrollment | Planned |
 | M3 | Linux agent daemon and configuration sync | Planned |
 | M4 | Peer discovery, NAT traversal, and relay fallback | Planned |
@@ -125,6 +135,7 @@ Full step-by-step instructions are in:
 
 - [docs/M1-WIREGUARD-FOUNDATION.md](docs/M1-WIREGUARD-FOUNDATION.md) (overview and topology for Node A & Node B)
 - [docs/SECOND-MACHINE-SETUP.md](docs/SECOND-MACHINE-SETUP.md) (exact setup commands for a second Ubuntu machine)
+- [docs/test-results/M1-INTEGRATION-TEST.md](docs/test-results/M1-INTEGRATION-TEST.md) (recorded passing two-node test results from 2026-12-06)
 
 Summary workflow (never copy private keys between machines):
 
@@ -167,7 +178,7 @@ Summary workflow (never copy private keys between machines):
 - No NAT traversal, peer endpoint discovery, or relay fallback (planned for M4).
 - No web dashboard or access policy engine (planned for M5).
 - Linux-only (`wireguard-tools` required).
-- Live two-node encrypted tunnel connectivity requires manual verification across two Linux hosts and is not yet covered by automated CI integration tests.
+- The M1 two-node integration test was verified manually over LAN (`192.168.5.0/24`); automated CI integration testing across live hosts is not yet implemented.
 
 ## Security
 

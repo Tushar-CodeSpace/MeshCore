@@ -18,7 +18,7 @@ Roadmap items are goals, not delivery guarantees. Security and correctness take 
 - [x] Add Go unit tests for config rendering, validation, and overwrite protection
 - [x] Document reproducible two-node WireGuard lab (`docs/M1-WIREGUARD-FOUNDATION.md`) and second-machine setup (`docs/SECOND-MACHINE-SETUP.md`)
 - [ ] Establish interface and address management boundaries (privileged helper vs daemon ADR)
-- [ ] Verify encrypted connectivity between two live Linux hosts (manual integration test pending)
+- [x] Verify encrypted connectivity between two live Linux hosts ([M1 integration test report](test-results/M1-INTEGRATION-TEST.md))
 - [ ] Add automated integration test instructions/harness
 
 ## M2 — Control plane
